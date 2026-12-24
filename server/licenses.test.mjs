@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 process.env.ZUZIFY_DB=':memory:';
 const {db,password,check,session,identity,issue,redeem,digest,entitlements}=await import('./store.mjs');
 const {plans,plan}=await import('./plans.mjs');
-test('prices and unknown plan rejection',()=>{assert.equal(plans.monthly.cents,2500);assert.equal(plans.ultimate.cents,20000);assert.equal(plan('constructor'),null);assert.throws(()=>issue('invalid'));});
+test('prices and unknown plan rejection',()=>{assert.equal(plans.monthly.cents,2500);assert.equal(plans.ultimate.cents,20000);assert.equal(plan('constructor'),null);assert.equal(plan(['monthly']),null);assert.equal(plan({toString:()=> 'monthly'}),null);assert.equal(plan(null),null);assert.throws(()=>issue('invalid'));});
 test('passwords, sessions, redemption and revocation',()=>{
  db.prepare('INSERT INTO accounts VALUES(?,?,?)').run('a','alpha',password('long-test-password'));
  db.prepare('INSERT INTO accounts VALUES(?,?,?)').run('b','beta',password('other-test-password'));
@@ -18,6 +18,8 @@ test('passwords, sessions, redemption and revocation',()=>{
  const monthly=issue('monthly');assert.equal(redeem('b',monthly),true);assert.ok(entitlements('b')[0].expires>Date.now());
  db.prepare('UPDATE licenses SET expires=? WHERE hash=?').run(Date.now()-1,digest(monthly));
  assert.equal(entitlements('b').length,0);
+ assert.throws(()=>issue(['monthly']));
+ const epoch=issue('monthly',0);assert.equal(redeem('a',epoch),false);
  const expired=issue('monthly',Date.now()-1);assert.equal(redeem('a',expired),false);
  db.prepare('DELETE FROM sessions WHERE hash=?').run(digest(token));assert.equal(identity(token),undefined);
 });
